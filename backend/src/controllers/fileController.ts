@@ -102,7 +102,11 @@ export const getFile = async (req: Request, res: Response) => {
     let stored_name = db_result.stored_filename;
     let original_name = db_result.original_name;
     const filePath = path.join(process.env.UPLOAD_PATH || './uploads/', stored_name);
-    res.setHeader("Content-Type", db_result.mime_type)
+    res.setHeader("Content-Type", db_result.mime_type);
+    if (req.query.preview === 'true' || req.query.preview === '1' || req.query.inline === 'true' || req.query.inline === '1') {
+      res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(original_name)}"`);
+      return res.sendFile(path.resolve(filePath));
+    }
     return res.download(filePath, original_name);
   }
   if (db_result.type === "group") {
