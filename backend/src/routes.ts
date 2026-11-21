@@ -15,6 +15,8 @@ import * as linkController from "./controllers/linkController";
 // Base routes
 router.get("/", baseController.serveIndex);
 router.get("/admin", baseController.serveAdmin);
+router.get("/my-files", baseController.serveIndex);
+router.get("/files", (req, res) => res.redirect("/my-files"));
 
 // Admin action API endpoints
 router.post('/register', adminController.registerUser);

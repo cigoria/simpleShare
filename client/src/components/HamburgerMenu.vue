@@ -29,10 +29,7 @@
       </button>
       <button
         class="h-[42px] mobile:h-[38px] w-[200px] mobile:w-[180px] bg-[rgba(55,55,55,0.66)] rounded-lg border border-[#a1a1a1] text-left justify-center items-center vertical-middle flex m-[2px] flex-row font-inter text-white hover:bg-[rgba(80,80,80,0.7)] transition-all duration-200 hover:scale-105 hover:shadow-lg burber-item text-sm mobile:text-xs"
-        @click="
-          $emit('show-my-files');
-          $emit('close');
-        "
+        @click="redirectToMyFiles"
       >
         <span class="material-icons-outlined mobile:text-sm">folder</span> My
         files
@@ -96,6 +93,16 @@ export default {
         this.$router.push("/admin");
       } else {
         window.location.href = "/admin";
+      }
+    },
+
+    redirectToMyFiles() {
+      this.$emit("close");
+      this.$emit("show-my-files");
+      if (this.$router) {
+        this.$router.push("/my-files");
+      } else {
+        window.location.href = "/my-files";
       }
     },
 
