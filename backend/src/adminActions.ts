@@ -3,6 +3,8 @@ import { prisma } from "./db";
 import * as auth from "./auth";
 import bcrypt from "bcrypt"
 import "dotenv/config";
+import fs from "fs";
+import path from "path";
 
 // Either returns 0:success and 1:already exists 2:other error
 export async function registerUser(new_username:string,new_password:string,is_admin:boolean=false,quota:Number=52428800):Promise<Number>{
@@ -554,6 +556,10 @@ export async function updateFileId(currentId: string, newId: string):Promise<{su
         if (!/^[a-zA-Z0-9]{6}$/.test(newId)) {
             throw new Error('File ID must be exactly 6 alphanumeric characters');
         }
+
+        if (currentId === newId) {
+            return { success: true };
+        }
         
         // Check if current file exists
         const currentFile = await prisma.file_index.findUnique({
@@ -563,18 +569,33 @@ export async function updateFileId(currentId: string, newId: string):Promise<{su
             throw new Error('File not found');
         }
         
-        // Check if new ID already exists
-        const existingFile = await prisma.file_index.findUnique({
-            where: { id: newId }
-        });
-        if (existingFile) {
-            throw new Error('File ID already exists');
+        // Check if new ID already exists across files, groups, or shared links
+        const [existingFile, existingGroup, existingLink] = await Promise.all([
+            prisma.file_index.findUnique({ where: { id: newId } }),
+            prisma.file_groups.findUnique({ where: { id: newId } }),
+            prisma.shared_links.findUnique({ where: { id: newId } })
+        ]);
+        if (existingFile || existingGroup || existingLink) {
+            throw new Error('ID already exists');
+        }
+
+        // Rename physical file on disk if it exists
+        const storedFilename = currentFile.stored_filename;
+        const ext = path.extname(storedFilename);
+        const newStoredFilename = `${newId}${ext}`;
+        
+        const uploadDir = process.env.UPLOAD_PATH || './uploads/';
+        const oldPath = path.join(uploadDir, storedFilename);
+        const newPath = path.join(uploadDir, newStoredFilename);
+
+        if (fs.existsSync(oldPath)) {
+            fs.renameSync(oldPath, newPath);
         }
         
         // Update database
         await prisma.file_index.update({
             where: { id: currentId },
-            data: { id: newId }
+            data: { id: newId, stored_filename: newStoredFilename }
         });
         
         // Update file references in groups
@@ -583,13 +604,18 @@ export async function updateFileId(currentId: string, newId: string):Promise<{su
         });
         
         for (const group of groupsContainingFile) {
-            const fileIds = group.file_ids.split(',').map((id: string) => id.trim());
+            let fileIds: string[] = [];
+            try {
+                fileIds = JSON.parse(group.file_ids);
+            } catch {
+                fileIds = group.file_ids.split(',').map((id: string) => id.trim());
+            }
             const index = fileIds.indexOf(currentId);
             if (index > -1) {
                 fileIds[index] = newId;
                 await prisma.file_groups.update({
                     where: { id: group.id },
-                    data: { file_ids: fileIds.join(',') }
+                    data: { file_ids: JSON.stringify(fileIds) }
                 });
             }
         }
@@ -640,6 +666,10 @@ export async function updateGroupId(currentId: string, newId: string):Promise<{s
         if (!/^[a-zA-Z0-9]{6}$/.test(newId)) {
             throw new Error('Group ID must be exactly 6 alphanumeric characters');
         }
+
+        if (currentId === newId) {
+            return { success: true };
+        }
         
         // Check if current group exists
         const currentGroup = await prisma.file_groups.findUnique({
@@ -649,12 +679,14 @@ export async function updateGroupId(currentId: string, newId: string):Promise<{s
             throw new Error('Group not found');
         }
         
-        // Check if new ID already exists
-        const existingGroup = await prisma.file_groups.findUnique({
-            where: { id: newId }
-        });
-        if (existingGroup) {
-            throw new Error('Group ID already exists');
+        // Check if new ID already exists across files, groups, or shared links
+        const [existingFile, existingGroup, existingLink] = await Promise.all([
+            prisma.file_index.findUnique({ where: { id: newId } }),
+            prisma.file_groups.findUnique({ where: { id: newId } }),
+            prisma.shared_links.findUnique({ where: { id: newId } })
+        ]);
+        if (existingFile || existingGroup || existingLink) {
+            throw new Error('ID already exists');
         }
         
         // Update database
@@ -709,6 +741,10 @@ export async function updateLinkId(currentId: string, newId: string):Promise<{su
         if (!/^[a-zA-Z0-9]{6}$/.test(newId)) {
             throw new Error('Link ID must be exactly 6 alphanumeric characters');
         }
+
+        if (currentId === newId) {
+            return { success: true };
+        }
         
         // Check if current link exists
         const currentLink = await prisma.shared_links.findUnique({
@@ -718,12 +754,14 @@ export async function updateLinkId(currentId: string, newId: string):Promise<{su
             throw new Error('Link not found');
         }
         
-        // Check if new ID already exists
-        const existingLink = await prisma.shared_links.findUnique({
-            where: { id: newId }
-        });
-        if (existingLink) {
-            throw new Error('Link ID already exists');
+        // Check if new ID already exists across files, groups, or shared links
+        const [existingFile, existingGroup, existingLink] = await Promise.all([
+            prisma.file_index.findUnique({ where: { id: newId } }),
+            prisma.file_groups.findUnique({ where: { id: newId } }),
+            prisma.shared_links.findUnique({ where: { id: newId } })
+        ]);
+        if (existingFile || existingGroup || existingLink) {
+            throw new Error('ID already exists');
         }
         
         // Update database

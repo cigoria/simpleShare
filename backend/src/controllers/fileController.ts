@@ -93,9 +93,7 @@ export const deleteGroups = async (req: Request, res: Response) => {
 
 export const getFile = async (req: Request, res: Response) => {
   let file_code: string = Array.isArray(req.params.file_code) ? req.params.file_code[0] : req.params.file_code;
-  if (file_code.length !== 6) { return res.sendStatus(400); }
-  let regex = /\d/;
-  if (regex.test(file_code)) { return res.sendStatus(400); }
+  if (!file_code || !/^[a-zA-Z0-9]{6}$/.test(file_code)) { return res.sendStatus(400); }
   let db_result = await uploadActions.retrieveObjectInfo(file_code);
   if (db_result === null) { return res.sendStatus(404); }
   if (db_result.type === "file") {
@@ -126,9 +124,7 @@ export const getFile = async (req: Request, res: Response) => {
 
 export const checkFile = async (req: Request, res: Response) => {
   let file_code: string = req.body.code;
-  if (!file_code || file_code.length !== 6) { return res.status(400).json({ exists: false }); }
-  let regex = /\d/;
-  if (regex.test(file_code)) { return res.status(400).json({ exists: false }); }
+  if (!file_code || !/^[a-zA-Z0-9]{6}$/.test(file_code)) { return res.status(400).json({ exists: false }); }
   let db_result = await uploadActions.retrieveObjectInfo(file_code);
   if (db_result === null) {
     // Check if it's a shared link

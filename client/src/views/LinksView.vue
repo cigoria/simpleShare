@@ -147,6 +147,15 @@
                 <td class="px-4 py-3 text-sm text-center">
                   <div class="flex items-center justify-center gap-2">
                     <button
+                      @click="openChangeIdModal(link)"
+                      class="bg-purple-600 hover:bg-purple-500 text-white w-8 h-8 rounded flex items-center justify-center hover:scale-105 transition-transform"
+                      title="Change Link ID"
+                    >
+                      <span class="material-icons-outlined text-sm"
+                        >badge</span
+                      >
+                    </button>
+                    <button
                       @click="openEditModal(link)"
                       class="bg-primary-button text-black w-8 h-8 rounded flex items-center justify-center hover:scale-105 transition-transform"
                       title="Edit link"
@@ -249,6 +258,16 @@
         </div>
       </div>
     </div>
+
+    <!-- Change Link ID Modal -->
+    <ChangeIdModal
+      :visible="showChangeIdModal"
+      :item="currentChangingIdLink"
+      item-type="Link"
+      :loading="changeIdLoading"
+      @close="closeChangeIdModal"
+      @save="handleChangeId"
+    />
   </div>
 </template>
 
@@ -257,9 +276,14 @@ import { ref, computed, onMounted } from "vue";
 import { useAdmin } from "../composables/useAdmin.js";
 import { useNotification } from "../composables/useNotification.js";
 import { useConfirm } from "../composables/useConfirm.js";
+import { useChangeId } from "../composables/useChangeId.js";
+import ChangeIdModal from "../components/ChangeIdModal.vue";
 
 export default {
   name: "LinksView",
+  components: {
+    ChangeIdModal,
+  },
   props: {
     token: String,
   },
@@ -287,6 +311,22 @@ export default {
     const editForm = ref({
       linkId: "",
       linkUrl: ""
+    });
+
+    // Change ID composable
+    const {
+      showChangeIdModal,
+      changeIdLoading,
+      currentChangingItem: currentChangingIdLink,
+      openChangeIdModal,
+      closeChangeIdModal,
+      handleChangeId,
+    } = useChangeId({
+      getToken: () => props.token,
+      defaultType: "link",
+      onSuccess: async () => {
+        await loadAllLinks(props.token);
+      },
     });
 
     const filteredLinks = computed(() => {
@@ -477,6 +517,12 @@ export default {
       openEditModal,
       closeEditModal,
       handleEditLink,
+      showChangeIdModal,
+      changeIdLoading,
+      currentChangingIdLink,
+      openChangeIdModal,
+      closeChangeIdModal,
+      handleChangeId,
     };
   },
 };

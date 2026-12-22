@@ -217,6 +217,15 @@
                         >
                       </button>
                       <button
+                        @click.stop="openChangeIdModal(file)"
+                        class="bg-purple-600 hover:bg-purple-500 text-white w-8 h-8 rounded flex items-center justify-center hover:scale-105 transition-transform"
+                        :title="'Change ' + (file.type === 'group' ? 'Group' : 'File') + ' ID'"
+                      >
+                        <span class="material-icons-outlined text-sm"
+                          >badge</span
+                        >
+                      </button>
+                      <button
                         v-if="file.type === 'file'"
                         @click.stop="openEditModal(file)"
                         class="bg-primary-button text-black w-8 h-8 rounded flex items-center justify-center hover:scale-105 transition-transform"
@@ -299,6 +308,15 @@
                       >
                         <span class="material-icons-outlined text-sm"
                           >download</span
+                        >
+                      </button>
+                      <button
+                        @click.stop="openChangeIdModal(groupFile)"
+                        class="bg-purple-600 hover:bg-purple-500 text-white w-8 h-8 rounded flex items-center justify-center hover:scale-105 transition-transform"
+                        title="Change File ID"
+                      >
+                        <span class="material-icons-outlined text-sm"
+                          >badge</span
                         >
                       </button>
                       <button
@@ -398,6 +416,15 @@
         </div>
       </div>
     </div>
+
+    <!-- Change ID Modal -->
+    <ChangeIdModal
+      :visible="showChangeIdModal"
+      :item="currentChangingIdItem"
+      :loading="changeIdLoading"
+      @close="closeChangeIdModal"
+      @save="handleChangeId"
+    />
   </div>
 </template>
 
@@ -406,9 +433,14 @@ import { ref, computed, onMounted, watch } from "vue";
 import { useAdmin } from "../composables/useAdmin.js";
 import { useNotification } from "../composables/useNotification.js";
 import { useConfirm } from "../composables/useConfirm.js";
+import { useChangeId } from "../composables/useChangeId.js";
+import ChangeIdModal from "../components/ChangeIdModal.vue";
 
 export default {
   name: "FilesView",
+  components: {
+    ChangeIdModal,
+  },
   props: {
     token: String,
   },
@@ -444,6 +476,23 @@ export default {
     const editForm = ref({
       itemId: "",
       itemName: ""
+    });
+
+    // Change ID composable
+    const {
+      showChangeIdModal,
+      changeIdLoading,
+      currentChangingItem: currentChangingIdItem,
+      openChangeIdModal,
+      closeChangeIdModal,
+      handleChangeId,
+    } = useChangeId({
+      getToken: () => props.token,
+      defaultType: "file",
+      onSuccess: async () => {
+        groupFilesCache.value.clear();
+        await loadAllFiles(props.token);
+      },
     });
 
     // Function to search within all groups
@@ -713,6 +762,7 @@ export default {
         if (success) {
           showNotification((isGroup ? "Group" : "File") + " updated successfully!", "ok");
           closeEditModal();
+          groupFilesCache.value.clear();
           await loadAllFiles(props.token);
         } else {
           showNotification("Failed to update " + (isGroup ? "group" : "file") + ": " + error, "error");
@@ -853,6 +903,12 @@ export default {
       openEditModal,
       closeEditModal,
       handleEditItem,
+      showChangeIdModal,
+      changeIdLoading,
+      currentChangingIdItem,
+      openChangeIdModal,
+      closeChangeIdModal,
+      handleChangeId,
       // Batch operations
       isItemSelected,
       toggleItemSelection,
