@@ -71,7 +71,7 @@ router.post("/upload-group", auth.authenticateUser, uploadActions.prepareGroupUp
 router.post("/upload-multiple-individual", auth.authenticateUser, uploadActions.prepareGroupUploadContext, uploadActions.uploadGroupMiddleware, fileController.uploadMultipleIndividual);
 router.get("/delete/:code", fileController.deleteItem);
 router.get("/delete-groups/:code", fileController.deleteGroups);
-router.get("/files/:file_code", fileController.getFile);
+router.get("/files/:file_code", pageLimiter, fileController.getFile);
 router.post("/checkFile", fileController.checkFile);
 router.post("/create-group-from-files", auth.authenticateUser, fileController.createGroupFromFiles);
 
