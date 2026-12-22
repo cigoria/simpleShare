@@ -118,7 +118,7 @@ export const deleteUser = async (req: Request, res: Response) => {
 
 export const getGlobalLimit = async (req: Request, res: Response) => {
   const token = extractToken(req);
-  if (!token) {return res.status(401)}
+  if (!token) {return res.sendStatus(401)}
   let user_permission = await auth.validateUserToken(token,"admin");
   if (!user_permission.met){return res.status(401).json({error:"Unauthorized! You must be an admin to see this page!"})}
   try{
@@ -142,7 +142,7 @@ export const getGlobalLimit = async (req: Request, res: Response) => {
 
 export const getGlobalStorage = async (req: Request, res: Response) => {
   const token = extractToken(req);
-  if (!token) {return res.status(401)}
+  if (!token) {return res.sendStatus(401)}
   let user_permission = await auth.validateUserToken(token,"admin");
   if (!user_permission.met){return res.status(401).json({error:"Unauthorized! You must be an admin to see this page!"})}
   try{
@@ -171,7 +171,7 @@ export const getGlobalStorage = async (req: Request, res: Response) => {
 
 export const getStorageSettings = async (req: Request, res: Response) => {
   const token = extractToken(req);
-  if (!token) {return res.status(401)}
+  if (!token) {return res.sendStatus(401)}
   let user_permission = await auth.validateUserToken(token,"admin");
   if (!user_permission.met){return res.status(401).json({error:"Unauthorized! You must be an admin to see this page!"})}
   try{
@@ -334,7 +334,7 @@ export const deleteFile = async (req: Request, res: Response) => {
 
 export const updateStorageLimit = async (req: Request, res: Response) => {
   const token = extractToken(req);
-  if (!token) {return res.status(401)}
+  if (!token) {return res.sendStatus(401)}
   let user_permission = await auth.validateUserToken(token,"admin");
   if (!user_permission.met){return res.status(401).json({error:"Unauthorized! You must be an admin to see this page!"})}
   
