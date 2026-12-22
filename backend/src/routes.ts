@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 const router = express.Router();
 import * as auth from "./auth";
 import * as uploadActions from "./uploadActions";
@@ -12,9 +13,18 @@ import * as fileController from "./controllers/fileController";
 import * as updateStatusController from "./controllers/updateStatus";
 import * as linkController from "./controllers/linkController";
 
+const pageLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Base routes
-router.get("/", baseController.serveIndex);
-router.get("/admin", baseController.serveAdmin);
+router.get("/", pageLimiter, baseController.serveIndex);
+router.get("/admin", pageLimiter, baseController.serveAdmin);
+router.get("/my-files", pageLimiter, baseController.serveIndex);
+router.get("/files", (req, res) => res.redirect("/my-files"));
 
 // Admin action API endpoints
 router.post('/register', adminController.registerUser);
@@ -61,7 +71,7 @@ router.post("/upload-group", auth.authenticateUser, uploadActions.prepareGroupUp
 router.post("/upload-multiple-individual", auth.authenticateUser, uploadActions.prepareGroupUploadContext, uploadActions.uploadGroupMiddleware, fileController.uploadMultipleIndividual);
 router.get("/delete/:code", fileController.deleteItem);
 router.get("/delete-groups/:code", fileController.deleteGroups);
-router.get("/files/:file_code", fileController.getFile);
+router.get("/files/:file_code", pageLimiter, fileController.getFile);
 router.post("/checkFile", fileController.checkFile);
 router.post("/create-group-from-files", auth.authenticateUser, fileController.createGroupFromFiles);
 

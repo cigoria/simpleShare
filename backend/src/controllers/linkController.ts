@@ -67,7 +67,7 @@ export const createSharedLink = async (req: Request, res: Response) => {
 export const getSharedLink = async (req: Request, res: Response) => {
   const { id } = req.params;
 
-  if (!id || id.length !== 6) {
+  if (!id || typeof id !== 'string' || !/^[a-zA-Z0-9]{6}$/.test(id)) {
     return res.status(400).json({ error: "Invalid link ID" });
   }
 

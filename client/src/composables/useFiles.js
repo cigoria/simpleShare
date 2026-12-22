@@ -80,9 +80,9 @@ export function useFiles() {
             code: item.code,
             name: item.name,
             date: new Date(item.create_date),
-            size: item.files.reduce((total, file) => total + file.size, 0),
+            size: item.files.reduce((total, file) => total + (file.size || 0), 0),
             formattedSize: formatBytes(
-              item.files.reduce((total, file) => total + file.size, 0),
+              item.files.reduce((total, file) => total + (file.size || 0), 0),
             ),
             formattedDate:
               new Date(item.create_date).toLocaleDateString("hu-HU", {
@@ -96,8 +96,34 @@ export function useFiles() {
                 minute: "2-digit",
               }),
             type: "group",
-            files: item.files,
-            fileCount: item.files.length,
+            files: (item.files || []).map((file) => {
+              let fName = file.original_name || file.name || file.code;
+              try {
+                fName = decodeURIComponent(escape(fName));
+              } catch (e) {
+                // Keep fName
+              }
+              return {
+                ...file,
+                name: fName,
+                original_name: file.original_name || file.name,
+                type: "file",
+                formattedSize: formatBytes(file.size || 0),
+                formattedDate: file.upload_date
+                  ? new Date(file.upload_date).toLocaleDateString("hu-HU", {
+                      year: "2-digit",
+                      month: "2-digit",
+                      day: "2-digit",
+                    }) +
+                    " " +
+                    new Date(file.upload_date).toLocaleTimeString("hu-HU", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "",
+              };
+            }),
+            fileCount: (item.files || []).length,
           };
         } else {
           let decodedName = item.original_name;
@@ -110,6 +136,7 @@ export function useFiles() {
           return {
             code: item.code,
             name: decodedName,
+            original_name: item.original_name,
             date: new Date(item.upload_date),
             size: item.size,
             formattedSize: formatBytes(item.size),
@@ -125,6 +152,8 @@ export function useFiles() {
                 minute: "2-digit",
               }),
             type: "file",
+            mimetype: item.mimetype,
+            stored_name: item.stored_name,
           };
         }
       });

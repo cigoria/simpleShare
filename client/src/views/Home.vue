@@ -39,21 +39,10 @@
       :access-level="accessLevel"
       @close="showHamburgerMenu = false"
       @show-register="showRegisterModal = true"
-      @show-my-files="showMyFilesModal = true"
+      @show-my-files="handleShowMyFiles"
       @show-my-links="handleShowMyLinks"
       @show-change-password="showChangePasswordModal = true"
       @logout="handleLogout"
-    />
-
-    <MyFilesModal
-      :visible="showMyFilesModal"
-      :files="files"
-      :token="sessionToken"
-      @close="showMyFilesModal = false"
-      @download="downloadFile"
-      @download-group="downloadGroup"
-      @delete="handleDeleteFile"
-      @group-created="handleGroupCreated"
     />
 
     <ChangePasswordModal
@@ -114,6 +103,7 @@
 
 <script>
 import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
+import { useRouter } from "vue-router";
 import { useAuth } from "../composables/useAuth.js";
 import { useFiles } from "../composables/useFiles.js";
 import { useNotification } from "../composables/useNotification.js";
@@ -122,7 +112,6 @@ import DownloadForm from "../components/DownloadForm.vue";
 import LoginModal from "../components/LoginModal.vue";
 import UploadModal from "../components/UploadModal.vue";
 import HamburgerMenu from "../components/HamburgerMenu.vue";
-import MyFilesModal from "../components/MyFilesModal.vue";
 import ChangePasswordModal from "../components/ChangePasswordModal.vue";
 import LinkShareModal from "../components/LinkShareModal.vue";
 import MyLinksModal from "../components/MyLinksModal.vue";
@@ -141,12 +130,12 @@ export default {
     UploadModal,
     LinkShareModal,
     HamburgerMenu,
-    MyFilesModal,
     ChangePasswordModal,
     MyLinksModal,
     RegisterUserModal,
   },
   setup() {
+    const router = useRouter();
     const {
       sessionToken,
       isAuthenticated,
@@ -174,7 +163,6 @@ export default {
     const showUploadModal = ref(false);
     const showLinkShareModal = ref(false);
     const showHamburgerMenu = ref(false);
-    const showMyFilesModal = ref(false);
     const showMyLinksModal = ref(false);
     const showChangePasswordModal = ref(false);
     const showRegisterModal = ref(false);
@@ -259,7 +247,6 @@ export default {
       }
 
       showHamburgerMenu.value = false;
-      showMyFilesModal.value = false;
       showMyLinksModal.value = false;
 
       showUploadModal.value = true;
@@ -300,7 +287,6 @@ export default {
       }
 
       showHamburgerMenu.value = false;
-      showMyFilesModal.value = false;
       showMyLinksModal.value = false;
 
       showUploadModal.value = true;
@@ -482,7 +468,12 @@ export default {
     };
     const handleShowMyFiles = () => {
       showUploadModal.value = false;
-      showMyFilesModal.value = true;
+      showHamburgerMenu.value = false;
+      if (router) {
+        router.push("/my-files");
+      } else {
+        window.location.href = "/my-files";
+      }
     };
 
     const handleDeleteFile = async (code, action = null) => {
@@ -626,7 +617,6 @@ export default {
       showUploadModal,
       showLinkShareModal,
       showHamburgerMenu,
-      showMyFilesModal,
       showMyLinksModal,
       showChangePasswordModal,
       showRegisterModal,
