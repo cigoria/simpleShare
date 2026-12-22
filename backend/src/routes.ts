@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 const router = express.Router();
 import * as auth from "./auth";
 import * as uploadActions from "./uploadActions";
@@ -12,10 +13,17 @@ import * as fileController from "./controllers/fileController";
 import * as updateStatusController from "./controllers/updateStatus";
 import * as linkController from "./controllers/linkController";
 
+const pageLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // Base routes
-router.get("/", baseController.serveIndex);
-router.get("/admin", baseController.serveAdmin);
-router.get("/my-files", baseController.serveIndex);
+router.get("/", pageLimiter, baseController.serveIndex);
+router.get("/admin", pageLimiter, baseController.serveAdmin);
+router.get("/my-files", pageLimiter, baseController.serveIndex);
 router.get("/files", (req, res) => res.redirect("/my-files"));
 
 // Admin action API endpoints

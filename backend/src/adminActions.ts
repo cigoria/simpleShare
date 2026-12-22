@@ -585,8 +585,14 @@ export async function updateFileId(currentId: string, newId: string):Promise<{su
         const newStoredFilename = `${newId}${ext}`;
         
         const uploadDir = process.env.UPLOAD_PATH || './uploads/';
-        const oldPath = path.join(uploadDir, storedFilename);
-        const newPath = path.join(uploadDir, newStoredFilename);
+        const uploadRoot = path.resolve(uploadDir);
+        const oldPath = path.resolve(uploadRoot, storedFilename);
+        const newPath = path.resolve(uploadRoot, newStoredFilename);
+
+        const rootWithSep = uploadRoot.endsWith(path.sep) ? uploadRoot : uploadRoot + path.sep;
+        if (!oldPath.startsWith(rootWithSep) || !newPath.startsWith(rootWithSep)) {
+            throw new Error('Invalid file path');
+        }
 
         if (fs.existsSync(oldPath)) {
             fs.renameSync(oldPath, newPath);
